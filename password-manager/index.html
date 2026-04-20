@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🔐 密码管理器</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- 主密码解锁界面 -->
+<div id="lockScreen" class="lock-screen">
+  <div class="lock-card">
+    <div class="lock-icon">🔐</div>
+    <h1>密码管理器</h1>
+    <p class="lock-subtitle">请输入主密码以解锁</p>
+    <div class="input-group">
+      <input type="password" id="masterPasswordInput" placeholder="主密码" autocomplete="off" />
+      <button class="btn-eye" onclick="togglePwd('masterPasswordInput', this)">👁</button>
+    </div>
+    <div id="lockError" class="error-msg hidden">密码错误，请重试</div>
+    <button class="btn-primary full-width" onclick="unlock()">解 锁</button>
+    <div class="lock-hint">
+      <span id="firstTimeHint">首次使用？您输入的密码将作为主密码保存。</span>
+    </div>
+  </div>
+</div>
+
+<!-- 主应用界面 -->
+<div id="app" class="app hidden">
+
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-icon">🔐</span>
+      <span class="brand-name">密码管理器</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-label">分类</div>
+      <ul id="categoryList">
+        <li class="nav-item active" data-cat="all" onclick="filterByCategory('all', this)">
+          <span class="nav-icon">📋</span> 全部
+          <span class="nav-badge" id="badge-all">0</span>
+        </li>
+        <li class="nav-item" data-cat="社交" onclick="filterByCategory('社交', this)">
+          <span class="nav-icon">💬</span> 社交媒体
+          <span class="nav-badge" id="badge-社交">0</span>
+        </li>
+        <li class="nav-item" data-cat="购物" onclick="filterByCategory('购物', this)">
+          <span class="nav-icon">🛒</span> 购物平台
+          <span class="nav-badge" id="badge-购物">0</span>
+        </li>
+        <li class="nav-item" data-cat="金融" onclick="filterByCategory('金融', this)">
+          <span class="nav-icon">💰</span> 金融银行
+          <span class="nav-badge" id="badge-金融">0</span>
+        </li>
+        <li class="nav-item" data-cat="工作" onclick="filterByCategory('工作', this)">
+          <span class="nav-icon">💼</span> 工作办公
+          <span class="nav-badge" id="badge-工作">0</span>
+        </li>
+        <li class="nav-item" data-cat="娱乐" onclick="filterByCategory('娱乐', this)">
+          <span class="nav-icon">🎮</span> 娱乐游戏
+          <span class="nav-badge" id="badge-娱乐">0</span>
+        </li>
+        <li class="nav-item" data-cat="其他" onclick="filterByCategory('其他', this)">
+          <span class="nav-icon">📁</span> 其他
+          <span class="nav-badge" id="badge-其他">0</span>
+        </li>
+      </ul>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="btn-sidebar" onclick="exportData()">📤 导出数据</button>
+      <button class="btn-sidebar" onclick="document.getElementById('importFile').click()">📥 导入数据</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
+      <button class="btn-sidebar btn-danger-soft" onclick="lockApp()">🔒 锁定</button>
+    </div>
+  </aside>
+
+  <!-- 主内容区 -->
+  <main class="main-content">
+    <!-- 顶部栏 -->
+    <header class="top-bar">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="搜索平台名称、账号..." oninput="doSearch()" />
+        <button class="clear-search hidden" id="clearSearch" onclick="clearSearchInput()">✕</button>
+      </div>
+      <button class="btn-primary" onclick="openAddModal()">+ 新增账号</button>
+    </header>
+
+    <!-- 内容标题 -->
+    <div class="content-header">
+      <h2 id="contentTitle">全部账号</h2>
+      <span id="contentCount" class="count-badge">0 条</span>
+    </div>
+
+    <!-- 账号卡片列表 -->
+    <div id="accountList" class="account-list">
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">🗝️</div>
+        <p>还没有保存任何账号</p>
+        <p class="empty-sub">点击右上角「新增账号」开始添加</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 新增/编辑 Modal -->
+<div id="formModal" class="modal-overlay hidden" onclick="closeModalOnOverlay(event)">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="modalTitle">新增账号</h3>
+      <button class="btn-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>平台名称 <span class="required">*</span></label>
+        <input type="text" id="f-platform" placeholder="例如：微信、淘宝、GitHub" />
+      </div>
+      <div class="form-group">
+        <label>平台网址</label>
+        <input type="text" id="f-url" placeholder="例如：https://weixin.qq.com" />
+      </div>
+      <div class="form-group">
+        <label>账号 / 用户名 <span class="required">*</span></label>
+        <input type="text" id="f-username" placeholder="手机号 / 邮箱 / 用户名" />
+      </div>
+      <div class="form-group">
+        <label>密码 <span class="required">*</span></label>
+        <div class="input-group">
+          <input type="password" id="f-password" placeholder="请输入密码" />
+          <button class="btn-eye" onclick="togglePwd('f-password', this)">👁</button>
+          <button class="btn-gen" onclick="generatePassword()" title="随机生成密码">🎲</button>
+        </div>
+        <div class="password-strength" id="pwdStrength"></div>
+      </div>
+      <div class="form-group">
+        <label>分类</label>
+        <select id="f-category">
+          <option value="社交">社交媒体</option>
+          <option value="购物">购物平台</option>
+          <option value="金融">金融银行</option>
+          <option value="工作">工作办公</option>
+          <option value="娱乐">娱乐游戏</option>
+          <option value="其他" selected>其他</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>备注</label>
+        <textarea id="f-note" rows="3" placeholder="可选：记录安全问题答案、备用邮箱等"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModal()">取消</button>
+      <button class="btn-primary" onclick="saveAccount()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 查看密码 Modal -->
+<div id="viewModal" class="modal-overlay hidden" onclick="closeViewModalOnOverlay(event)">
+  <div class="modal-box modal-view">
+    <div class="modal-header">
+      <h3 id="viewTitle">账号详情</h3>
+      <button class="btn-close" onclick="closeViewModal()">✕</button>
+    </div>
+    <div class="modal-body" id="viewBody"></div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeViewModal()">关闭</button>
+      <button class="btn-primary" onclick="editFromView()">编辑</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast 提示 -->
+<div id="toast" class="toast hidden"></div>
+
+<script src="crypto.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
